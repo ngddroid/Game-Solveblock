@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Historical names kept; values are the Royal Sky palette. -->
+    <color name="walnut_dark">#FF2F55D4</color>
+    <color name="walnut">#FF1D2873</color>
+    <color name="maple">#FF7CCBFF</color>
+    <color name="brass">#FFF5B820</color>
+</resources>

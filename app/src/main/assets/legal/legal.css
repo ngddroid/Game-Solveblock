@@ -1,0 +1,56 @@
+@font-face { font-family: "Lilita"; src: url("/res/font/lilita_one.ttf"); }
+@font-face { font-family: "Nunito"; src: url("/res/font/nunito.ttf"); font-weight: 400 900; }
+:root {
+  --walnut-deep: #1b2a8c; --walnut: #2f5fe0; --walnut-light: #5fc4ff;
+  --maple: #7ccbff; --maple-light: #cfe6ff; --brass: #ffc21a; --brass-light: #fff1a0;
+  --parchment: #ffffff; --ink: #1a1f5c; --emerald: #2ee59d;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Nunito", sans-serif; font-weight: 600; color: var(--ink); line-height: 1.6; font-size: 16px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.45), transparent 55%),
+    radial-gradient(circle at 15% 80%, rgba(255,255,255,0.16), transparent 30%),
+    radial-gradient(circle at 85% 60%, rgba(255,255,255,0.12), transparent 25%),
+    linear-gradient(180deg, var(--walnut-light) 0%, var(--walnut) 45%, var(--walnut-deep) 100%);
+  background-attachment: fixed;
+  padding: 18px 14px 40px;
+}
+.card {
+  max-width: 720px; margin: 0 auto; position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f8ff 60%, #e2efff 100%);
+  border-radius: 22px; padding: 26px 20px 22px;
+  border: 4px solid var(--brass);
+  box-shadow: 0 10px 0 rgba(18,24,72,0.45), inset 0 0 0 2px rgba(255,255,255,0.8), inset 0 -30px 60px rgba(60,120,220,0.12);
+}
+.card::before, .card::after {
+  content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; top: 10px;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #9ff0ff 30%, #1560b0);
+  box-shadow: 0 2px 2px rgba(0,0,0,0.4);
+}
+.card::before { left: 10px; } .card::after { right: 10px; }
+h1 {
+  font-family: "Lilita", sans-serif; font-weight: 400; text-align: center; margin: 0 0 4px; font-size: 32px; letter-spacing: 1px;
+  color: #ffd34d;
+  text-shadow: -2px -2px 0 #121848, 2px -2px 0 #121848, -2px 2px 0 #121848, 2px 2px 0 #121848, 0 4px 0 #121848;
+}
+.meta { text-align: center; font-size: 13px; color: #4a5c9c; margin-bottom: 18px; }
+h2 {
+  font-family: "Lilita", sans-serif; font-weight: 400; font-size: 21px; margin: 24px 0 6px; color: #2b3bb0;
+  padding-left: 30px; position: relative;
+}
+h2::before {
+  content: ""; position: absolute; left: 0; top: 4px; width: 20px; height: 20px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffd6d6, #e0243a 55%, #5a0410);
+  box-shadow: 0 2px 2px rgba(0,0,0,0.35);
+}
+p, li { margin: 6px 0; }
+ul { padding-left: 22px; }
+li::marker { color: var(--brass); }
+.note {
+  background: rgba(46,229,157,0.14); border-left: 5px solid var(--emerald); border-radius: 12px; padding: 10px 14px; margin: 14px 0;
+}
+a { color: #1f6fe0; font-weight: 800; }
+.footer { text-align: center; margin-top: 26px; font-size: 13px; color: #4a5c9c; }
+.divider { height: 3px; border-radius: 3px; margin: 18px 0; background: linear-gradient(90deg, transparent, var(--brass), transparent); }
