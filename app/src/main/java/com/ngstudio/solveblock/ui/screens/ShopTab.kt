@@ -140,7 +140,12 @@ fun ShopTab() {
                                 }
                                 GameButton("", {
                                     app.ads.showRewarded("free_coins") { ok ->
-                                        if (ok) app.scope.launch { app.player.addCoins(Economy.AD_COINS); app.sound.play(Sfx.COIN); toast = "+${Economy.AD_COINS} coins!" }
+                                        if (ok) app.scope.launch {
+                                            app.player.addCoins(Economy.AD_COINS)
+                                            app.analytics.logEarnCoins(Economy.AD_COINS, "shop_free_coins_ad")
+                                            app.sound.play(Sfx.COIN)
+                                            toast = "+${Economy.AD_COINS} coins!"
+                                        }
                                     }
                                 }, Modifier.width(70.dp), colors = ButtonStyles.Purple, icon = GameIcon.AD, height = 46.dp)
                             }
@@ -154,13 +159,18 @@ fun ShopTab() {
                             if (player.coins >= item.price) confirm = item
                             else toast = "You need ${formatNumber(item.price - player.coins)} more coins"
                         },
-                        onEquip = { app.scope.launch { app.player.equip(item) }; app.sound.play(Sfx.UNLOCK) },
+                        onEquip = {
+                            app.scope.launch { app.player.equip(item) }
+                            app.analytics.logShopEquip(item.id, item.type.name.lowercase())
+                            app.sound.play(Sfx.UNLOCK)
+                        },
                         onAdUnlock = if (BuildVariant.UNLOCK_WITH_AD && app.ads.isAvailable) {
                             {
                                 app.ads.showRewarded("unlock_${item.type.name.lowercase()}_${item.id}") { ok ->
                                     if (ok) app.scope.launch {
                                         app.player.grant(item)
                                         app.player.equip(item)
+                                        app.analytics.logShopEquip(item.id, item.type.name.lowercase())
                                         app.sound.play(Sfx.UNLOCK)
                                         toast = "${item.name} unlocked!"
                                     }
@@ -183,6 +193,7 @@ fun ShopTab() {
                 app.scope.launch {
                     if (app.player.buy(item)) {
                         app.player.equip(item)
+                        app.analytics.logShopPurchase(item.id, item.type.name.lowercase(), item.price)
                         app.sound.play(Sfx.PURCHASE)
                         toast = "${item.name} unlocked!"
                     }

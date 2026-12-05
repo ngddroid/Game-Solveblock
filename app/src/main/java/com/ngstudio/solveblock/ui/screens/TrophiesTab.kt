@@ -101,6 +101,7 @@ fun TrophiesTab() {
                             done -> GameButton("${d.reward}", {
                                 app.scope.launch {
                                     if (app.player.claimAchievement(d.id, d.reward)) {
+                                        app.analytics.logAchievementClaimed(d.id, d.reward)
                                         app.sound.play(Sfx.CHEST); app.haptics.success(); toast = "+${d.reward} coins!"
                                     }
                                 }

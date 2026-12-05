@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Solve Block</string>
+    <string name="notification_channel_daily_name">Daily Reminders</string>
+    <string name="notification_channel_daily_desc">Reminders when your daily puzzle and login reward are ready</string>
+    <string name="notification_channel_push_name">Updates &amp; Events</string>
+    <string name="notification_channel_push_desc">News, special events, and announcements from Solve Block</string>
 </resources>

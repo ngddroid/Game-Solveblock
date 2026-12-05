@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.ngstudio.solveblock.engine.EngineTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-05T08:03:04.663Z" hostname="192.168.1.22" time="2.407">
+  <properties/>
+  <testcase name="oneWayBlocksWrongDirection" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.002"/>
+  <testcase name="generatorProducesVerifiedMechanics" classname="com.ngstudio.solveblock.engine.EngineTest" time="2.321"/>
+  <testcase name="crossLetsPathCrossItself" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.01"/>
+  <testcase name="traceCollectsGemsAndReportsRoute" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.001"/>
+  <testcase name="symmetryHashIsInvariant" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.001"/>
+  <testcase name="portalTeleports" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.0"/>
+  <testcase name="unsolvableIsReported" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.0"/>
+  <testcase name="tutorialParsAreAsDesigned" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.001"/>
+  <testcase name="glideSlidesUntilBlocked" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.0"/>
+  <testcase name="solverIsOptimalAgainstBruteForce" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.049"/>
+  <testcase name="rotateMaskAndKinds" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.0"/>
+  <testcase name="codecRoundTrip" classname="com.ngstudio.solveblock.engine.EngineTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

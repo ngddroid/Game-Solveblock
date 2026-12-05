@@ -219,7 +219,10 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     var solved by remember { mutableStateOf(false) }
     val theme = Themes.board("royal")
     BackHandler(enabled = pager.currentPage > 0) { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
-    LaunchedEffect(Unit) { app.sound.playMusic(Music.MENU) }
+    LaunchedEffect(Unit) {
+        app.sound.playMusic(Music.MENU)
+        app.analytics.logTutorialBegin()
+    }
 
     Box(Modifier.fillMaxSize()) {
         GameBackdrop(theme)
@@ -276,7 +279,11 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 text = if (last) "LET'S PLAY!" else "NEXT",
                 onClick = {
                     if (last) {
-                        scope.launch { app.player.setOnboardingDone(true); onFinish() }
+                        scope.launch {
+                            app.player.setOnboardingDone(true)
+                            app.analytics.logTutorialComplete()
+                            onFinish()
+                        }
                     } else {
                         scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
                     }

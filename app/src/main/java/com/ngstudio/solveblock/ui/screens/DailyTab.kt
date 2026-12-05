@@ -175,6 +175,7 @@ fun DailyTab(onDaily: (Long) -> Unit) {
                         scope.launch {
                             val idx = app.player.claimLogin(today)
                             if (idx >= 0) {
+                                app.analytics.logEarnCoins(LoginRewards.coins[idx], "daily_login_day_${idx + 1}")
                                 app.sound.play(if (idx == 6) Sfx.CHEST else Sfx.COIN)
                                 toast = "+${LoginRewards.coins[idx]} coins!"
                             }
@@ -255,7 +256,10 @@ private fun WheelDialog(onClose: () -> Unit) {
             if (free) app.player.markWheelSpun(today)
             rotation.animateTo(final, tween(4300, easing = CubicBezierEasing(0.12f, 0.75f, 0.12f, 1f)))
             val prize = prizes[idx]
-            if (prize.coins > 0) app.player.addCoins(prize.coins)
+            if (prize.coins > 0) {
+                app.player.addCoins(prize.coins)
+                app.analytics.logEarnCoins(prize.coins, "lucky_wheel")
+            }
             if (prize.hints > 0) app.player.addFreeHints(prize.hints)
             app.sound.play(Sfx.UNLOCK)
             app.haptics.success()

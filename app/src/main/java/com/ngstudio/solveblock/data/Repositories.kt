@@ -180,6 +180,7 @@ data class Settings(
     val vibration: Boolean = true,
     val pathGlow: Boolean = true,
     val fastBall: Boolean = false,
+    val notifications: Boolean = true,
 )
 
 data class PlayerState(
@@ -195,6 +196,7 @@ data class PlayerState(
     val trail: String = "none",
     val settings: Settings = Settings(),
     val onboardingDone: Boolean = false,
+    val notificationPrompted: Boolean = false,
     val seenMechanics: Int = 0,
     val loginNextIndex: Int = 0,
     val loginLastDay: Long = -1,
@@ -231,7 +233,9 @@ class PlayerRepository(private val context: Context, scope: CoroutineScope) {
         val vibration = booleanPreferencesKey("vibration")
         val pathGlow = booleanPreferencesKey("path_glow")
         val fastBall = booleanPreferencesKey("fast_ball")
+        val notifications = booleanPreferencesKey("notifications")
         val onboarding = booleanPreferencesKey("onboarding_done")
+        val notificationPrompted = booleanPreferencesKey("notification_prompted")
         val seenMech = intPreferencesKey("seen_mechanics")
         val loginNext = intPreferencesKey("login_next")
         val loginLast = longPreferencesKey("login_last")
@@ -267,8 +271,10 @@ class PlayerRepository(private val context: Context, scope: CoroutineScope) {
             settings = Settings(
                 sfx = p[K.sfx] ?: true, music = p[K.music] ?: true, vibration = p[K.vibration] ?: true,
                 pathGlow = p[K.pathGlow] ?: true, fastBall = p[K.fastBall] ?: false,
+                notifications = p[K.notifications] ?: true,
             ),
             onboardingDone = p[K.onboarding] ?: false,
+            notificationPrompted = p[K.notificationPrompted] ?: false,
             seenMechanics = p[K.seenMech] ?: 0,
             loginNextIndex = p[K.loginNext] ?: 0,
             loginLastDay = p[K.loginLast] ?: -1,
@@ -357,9 +363,12 @@ class PlayerRepository(private val context: Context, scope: CoroutineScope) {
     suspend fun updateSettings(s: Settings) = edit {
         it[K.sfx] = s.sfx; it[K.music] = s.music; it[K.vibration] = s.vibration
         it[K.pathGlow] = s.pathGlow; it[K.fastBall] = s.fastBall
+        it[K.notifications] = s.notifications
     }
 
     suspend fun setOnboardingDone(done: Boolean) = edit { it[K.onboarding] = done }
+
+    suspend fun setNotificationPrompted(prompted: Boolean) = edit { it[K.notificationPrompted] = prompted }
 
     suspend fun markMechanicSeen(flags: Int) = edit { it[K.seenMech] = (it[K.seenMech] ?: 0) or flags }
 
@@ -417,7 +426,7 @@ class PlayerRepository(private val context: Context, scope: CoroutineScope) {
     suspend fun addPlaySeconds(s: Long) = edit { it[K.playSeconds] = (it[K.playSeconds] ?: 0) + s }
 
     suspend fun resetAll() = store.edit { p ->
-        val keepSettings = listOf(K.sfx, K.music, K.vibration, K.pathGlow, K.fastBall, K.onboarding)
+        val keepSettings = listOf(K.sfx, K.music, K.vibration, K.pathGlow, K.fastBall, K.notifications, K.onboarding, K.notificationPrompted)
         val saved = keepSettings.associateWith { k -> p[k] }
         p.clear()
         for ((k, v) in saved) if (v != null) p[k] = v

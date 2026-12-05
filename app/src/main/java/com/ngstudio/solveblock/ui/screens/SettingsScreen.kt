@@ -52,6 +52,7 @@ import com.ngstudio.solveblock.BuildVariant
 import com.ngstudio.solveblock.core.LocalApp
 import com.ngstudio.solveblock.core.Sfx
 import com.ngstudio.solveblock.data.Settings
+import com.ngstudio.solveblock.notifications.NotificationHelper
 import com.ngstudio.solveblock.render.Themes
 import com.ngstudio.solveblock.ui.components.GameBackdrop
 import com.ngstudio.solveblock.ui.components.GameButton
@@ -61,6 +62,7 @@ import com.ngstudio.solveblock.ui.components.GoldBrush
 import com.ngstudio.solveblock.ui.components.Icon
 import com.ngstudio.solveblock.ui.components.OutlinedText
 import com.ngstudio.solveblock.ui.components.RoundButton
+import com.ngstudio.solveblock.ui.components.Toast
 import com.ngstudio.solveblock.ui.components.Toggle
 import com.ngstudio.solveblock.ui.components.UiArt
 import com.ngstudio.solveblock.ui.components.WoodPanel
@@ -72,12 +74,19 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onLegal: (String) -> Unit, onHowToPlay: () -> Unit, onDevPanel: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onLegal: (String) -> Unit,
+    onHowToPlay: () -> Unit,
+    onDevPanel: () -> Unit,
+    onRequestNotificationPermission: ((Boolean) -> Unit) -> Unit = { it(true) },
+) {
     val app = LocalApp.current
     val context = LocalContext.current
     val player by app.player.state.collectAsStateWithLifecycle()
     val s = player.settings
     var confirmReset by remember { mutableStateOf(false) }
+    var toast by remember { mutableStateOf<String?>(null) }
     fun update(n: Settings) { app.scope.launch { app.player.updateSettings(n) } }
 
     Box(Modifier.fillMaxSize()) {
@@ -95,6 +104,22 @@ fun SettingsScreen(onBack: () -> Unit, onLegal: (String) -> Unit, onHowToPlay: (
                     ToggleRow(GameIcon.MUSIC, "Music", s.music) { update(s.copy(music = it)) }
                     ToggleRow(GameIcon.VIBRATE, "Vibration", s.vibration) { update(s.copy(vibration = it)); if (it) app.haptics.click() }
                     ToggleRow(GameIcon.GLOW, "Path Glow", s.pathGlow, "Light up the groove as you connect it") { update(s.copy(pathGlow = it)) }
+                    ToggleRow(GameIcon.BELL, "Daily Reminders", s.notifications, "Remind you when today's puzzle is ready") { enabled ->
+                        if (enabled) {
+                            onRequestNotificationPermission { granted ->
+                                if (granted) {
+                                    update(s.copy(notifications = true))
+                                    NotificationHelper.scheduleDailyReminder(context, replaceExisting = true)
+                                } else {
+                                    update(s.copy(notifications = false))
+                                    toast = "Enable notifications in Android Settings"
+                                }
+                            }
+                        } else {
+                            update(s.copy(notifications = false))
+                            NotificationHelper.cancelDailyReminder(context)
+                        }
+                    }
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(GameIcon.SPEED, 28.dp, color = Palette.Gold)
                         Spacer(Modifier.width(12.dp))
@@ -125,6 +150,7 @@ fun SettingsScreen(onBack: () -> Unit, onLegal: (String) -> Unit, onHowToPlay: (
                 )
             }
         }
+        Toast(toast) { toast = null }
     }
     if (confirmReset) {
         GameDialog("RESET?", onDismiss = { confirmReset = false }) {
@@ -205,7 +231,7 @@ private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> U
 @Composable
 fun LegalScreen(doc: String, onBack: () -> Unit) {
     val title = if (doc == "privacy") "PRIVACY POLICY" else "TERMS OF USE"
-    val file = if (doc == "privacy") "privacy.html" else "terms.html"
+    val file = if (doc == "privacy") "privacy_policy.html" else "terms_conditions.html"
     Box(Modifier.fillMaxSize().drawBehind { drawRect(Palette.WalnutDark) }) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(

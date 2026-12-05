@@ -1,5 +1,7 @@
 package com.ngstudio.solveblock.ui.screens
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -31,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,6 +46,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,6 +71,7 @@ import com.ngstudio.solveblock.ui.components.Badge
 import com.ngstudio.solveblock.ui.components.CurrencyChip
 import com.ngstudio.solveblock.ui.components.GameBackdrop
 import com.ngstudio.solveblock.ui.components.GameButton
+import com.ngstudio.solveblock.ui.components.GameDialog
 import com.ngstudio.solveblock.ui.components.GameIcon
 import com.ngstudio.solveblock.ui.components.GoldBrush
 import com.ngstudio.solveblock.ui.components.Icon
@@ -80,15 +85,56 @@ import com.ngstudio.solveblock.ui.components.formatNumber
 import com.ngstudio.solveblock.ui.theme.ButtonStyles
 import com.ngstudio.solveblock.ui.theme.GameText
 import com.ngstudio.solveblock.ui.theme.Palette
+import kotlinx.coroutines.launch
 
 @Composable
-fun MainShell(initialTab: Int, onPlay: (Int) -> Unit, onDaily: (Long) -> Unit, onSettings: () -> Unit) {
+fun MainShell(
+    initialTab: Int,
+    pendingTab: Int? = null,
+    onConsumePendingTab: () -> Unit = {},
+    onRequestNotificationPermission: ((Boolean) -> Unit) -> Unit = { it(true) },
+    onPlay: (Int) -> Unit,
+    onDaily: (Long) -> Unit,
+    onSettings: () -> Unit,
+) {
     val app = LocalApp.current
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
+    var showExitDialog by remember { mutableStateOf(false) }
     val player by app.player.state.collectAsStateWithLifecycle()
     val version by app.progress.version.collectAsStateWithLifecycle()
     val theme = Themes.board(player.board)
     LaunchedEffect(Unit) { app.sound.playMusic(Music.MENU) }
+    LaunchedEffect(pendingTab) {
+        if (pendingTab != null) {
+            tab = pendingTab
+            onConsumePendingTab()
+        }
+    }
+    LaunchedEffect(player.loaded, player.notificationPrompted) {
+        if (player.loaded && !player.notificationPrompted && player.settings.notifications) {
+            app.player.setNotificationPrompted(true)
+            onRequestNotificationPermission { granted ->
+                if (!granted) {
+                    app.scope.launch { app.player.updateSettings(player.settings.copy(notifications = false)) }
+                }
+            }
+        }
+    }
+    LaunchedEffect(tab) {
+        val tabName = when (tab) {
+            Tabs.SHOP -> "shop"
+            Tabs.LEVELS -> "levels"
+            Tabs.DAILY -> "daily"
+            Tabs.TROPHIES -> "trophies"
+            else -> "home"
+        }
+        app.analytics.logScreen("tab_$tabName")
+    }
+    BackHandler(enabled = !showExitDialog) {
+        app.analytics.logExitDialogShown()
+        showExitDialog = true
+    }
     val today = DayClock.today()
     val dailyBadge = (if (player.loginLastDay != today) 1 else 0) + (if (player.wheelLastDay != today) 1 else 0) + (if (today !in player.dailyDone) 1 else 0)
     val trophyBadge = remember(player, version) { Achievements.claimableCount(player, app.progress.solvedCount, app.progress.perfectCount) }
@@ -108,6 +154,37 @@ fun MainShell(initialTab: Int, onPlay: (Int) -> Unit, onDaily: (Long) -> Unit, o
                 }
             }
             GameBottomBar(tab, dailyBadge, trophyBadge) { if (it != tab) { app.sound.play(Sfx.BUTTON); app.haptics.tick(); tab = it } }
+        }
+        if (showExitDialog) {
+            GameDialog("QUIT GAME?", onDismiss = { showExitDialog = false }) {
+                Text(
+                    "Ready to take a break? Your puzzle progress and coins are saved automatically.",
+                    style = GameText.Body.copy(fontSize = 16.sp),
+                    color = Palette.Cream,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(16.dp))
+                GameButton(
+                    "KEEP PLAYING",
+                    { showExitDialog = false },
+                    Modifier.fillMaxWidth(),
+                    colors = ButtonStyles.Green,
+                    icon = GameIcon.PLAY,
+                )
+                Spacer(Modifier.height(10.dp))
+                GameButton(
+                    "EXIT GAME",
+                    {
+                        app.analytics.logExitConfirmed()
+                        showExitDialog = false
+                        (context as? Activity)?.finish()
+                    },
+                    Modifier.fillMaxWidth(),
+                    colors = ButtonStyles.Red,
+                    icon = GameIcon.CLOSE,
+                )
+            }
         }
     }
 }

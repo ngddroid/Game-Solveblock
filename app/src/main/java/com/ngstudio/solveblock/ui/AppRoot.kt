@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +44,7 @@ import com.ngstudio.solveblock.game.GameMode
 import com.ngstudio.solveblock.game.GameNav
 import com.ngstudio.solveblock.game.GameScreen
 import com.ngstudio.solveblock.ui.components.GameButton
+import com.ngstudio.solveblock.ui.components.GameDialog
 import com.ngstudio.solveblock.ui.components.GameIcon
 import com.ngstudio.solveblock.ui.components.OutlinedText
 import com.ngstudio.solveblock.ui.components.GoldBrush
@@ -51,12 +53,14 @@ import com.ngstudio.solveblock.ui.screens.MainShell
 import com.ngstudio.solveblock.ui.screens.OnboardingScreen
 import com.ngstudio.solveblock.ui.screens.SettingsScreen
 import com.ngstudio.solveblock.ui.screens.SplashScreen
+import com.ngstudio.solveblock.ui.screens.StudioIntroScreen
 import com.ngstudio.solveblock.ui.theme.ButtonStyles
 import com.ngstudio.solveblock.ui.theme.GameText
 import com.ngstudio.solveblock.ui.theme.Palette
 import kotlinx.coroutines.delay
 
 object Routes {
+    const val STUDIO = "studio"
     const val SPLASH = "splash"
     const val ONBOARDING = "onboarding?replay={replay}"
     const val MAIN = "main?tab={tab}"
@@ -81,18 +85,41 @@ object Tabs {
 }
 
 @Composable
-fun AppRoot() {
+fun AppRoot(
+    studioStarted: Boolean = true,
+    updateDownloaded: Boolean = false,
+    onCompleteUpdate: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
+    pendingTab: Int? = null,
+    onConsumePendingTab: () -> Unit = {},
+    onRequestNotificationPermission: ((Boolean) -> Unit) -> Unit = { it(true) },
+) {
     val app = LocalApp.current
     val nav = rememberNavController()
     var devPanel by remember { mutableIntStateOf(0) }
+    LaunchedEffect(nav) {
+        nav.currentBackStackEntryFlow.collect { entry ->
+            val route = entry.destination.route?.substringBefore('?')?.substringBefore('/') ?: "unknown"
+            app.analytics.logScreen(route)
+        }
+    }
     Box(Modifier.fillMaxSize().background(Palette.WalnutDark)) {
         NavHost(
-            nav, startDestination = Routes.SPLASH,
+            nav, startDestination = Routes.STUDIO,
             enterTransition = { fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 0.96f) },
             exitTransition = { fadeOut(tween(200)) },
             popEnterTransition = { fadeIn(tween(260)) },
             popExitTransition = { fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.96f) },
         ) {
+            composable(Routes.STUDIO) {
+                var waited by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { delay(3500); waited = true }
+                StudioIntroScreen(started = studioStarted || waited) {
+                    nav.navigate(Routes.SPLASH) {
+                        popUpTo(Routes.STUDIO) { inclusive = true }
+                    }
+                }
+            }
             composable(Routes.SPLASH) {
                 SplashScreen { onboarded ->
                     nav.navigate(if (onboarded) Routes.main() else Routes.onboarding(false)) {
@@ -110,6 +137,9 @@ fun AppRoot() {
             composable(Routes.MAIN, arguments = listOf(navArgument("tab") { type = NavType.IntType; defaultValue = Tabs.HOME })) { entry ->
                 MainShell(
                     initialTab = entry.arguments?.getInt("tab") ?: Tabs.HOME,
+                    pendingTab = pendingTab,
+                    onConsumePendingTab = onConsumePendingTab,
+                    onRequestNotificationPermission = onRequestNotificationPermission,
                     onPlay = { nav.navigate(Routes.game(it)) },
                     onDaily = { nav.navigate(Routes.daily(it)) },
                     onSettings = { nav.navigate(Routes.SETTINGS) },
@@ -132,10 +162,26 @@ fun AppRoot() {
                     onLegal = { nav.navigate(Routes.legal(it)) },
                     onHowToPlay = { nav.navigate(Routes.onboarding(true)) },
                     onDevPanel = { devPanel++ },
+                    onRequestNotificationPermission = onRequestNotificationPermission,
                 )
             }
             composable(Routes.LEGAL, arguments = listOf(navArgument("doc") { type = NavType.StringType })) { entry ->
                 LegalScreen(entry.arguments?.getString("doc") ?: "terms") { nav.popBackStack() }
+            }
+        }
+        if (updateDownloaded) {
+            GameDialog("UPDATE READY", onDismiss = onDismissUpdate) {
+                Text(
+                    "A new version of Solve Block has been downloaded and is ready to install.",
+                    style = GameText.Body,
+                    color = Palette.Cream,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(16.dp))
+                GameButton("RESTART & UPDATE", onCompleteUpdate, Modifier.fillMaxWidth(), icon = GameIcon.CHECK)
+                Spacer(Modifier.height(10.dp))
+                GameButton("LATER", onDismissUpdate, Modifier.fillMaxWidth(), colors = ButtonStyles.Blue)
             }
         }
         if (BuildVariant.DEV_TOOLS && devPanel > 0) {

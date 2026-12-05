@@ -10,8 +10,9 @@
     </style>
 
     <style name="Theme.SolveBlock.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/walnut_dark</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <!-- Plain white with no icon: the launch flows straight into the white NG Studio intro -->
+        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
         <item name="windowSplashScreenAnimationDuration">300</item>
         <item name="postSplashScreenTheme">@style/Theme.SolveBlock</item>
     </style>

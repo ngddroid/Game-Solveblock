@@ -28,7 +28,7 @@ import kotlin.math.sin
 /** Custom-drawn icon set: bold white glyphs with a dark outline, sized on a 24-unit grid. */
 enum class GameIcon {
     BACK, CLOSE, CHECK, PLAY, PAUSE, UNDO, RESTART, HINT, SETTINGS, HOME, SHOP, LEVELS, DAILY, TROPHY,
-    LOCK, STAR, SOUND, MUSIC, VIBRATE, GLOW, SPEED, GIFT, WHEEL, SHARE, DOC, SHIELD, FLAME, AD, BALL, HELP, PLUS, RESET
+    LOCK, STAR, SOUND, MUSIC, VIBRATE, GLOW, SPEED, GIFT, WHEEL, SHARE, DOC, SHIELD, FLAME, AD, BALL, HELP, PLUS, RESET, BELL
 }
 
 @Composable
@@ -205,6 +205,20 @@ fun DrawScope.drawGameIcon(icon: GameIcon, color: Color, outline: Color) {
         GameIcon.HELP -> {
             strokeWithOutline(P { moveTo(8.5f * u, 8.5f * u); cubicTo(8.5f * u, 3.5f * u, 16.5f * u, 3.5f * u, 16 * u, 8.5f * u); cubicTo(15.6f * u, 11.5f * u, 12 * u, 11.5f * u, 12 * u, 15 * u) }, 3f)
             fillWithOutline(oval(12f, 19.5f, 1.9f))
+        }
+        GameIcon.BELL -> {
+            fillWithOutline(P {
+                moveTo(12 * u, 3 * u)
+                cubicTo(8 * u, 3 * u, 6.2f * u, 6 * u, 6.2f * u, 10.2f * u)
+                lineTo(5.8f * u, 14.2f * u)
+                lineTo(4 * u, 16.5f * u)
+                lineTo(20 * u, 16.5f * u)
+                lineTo(18.2f * u, 14.2f * u)
+                lineTo(17.8f * u, 10.2f * u)
+                cubicTo(17.8f * u, 6 * u, 16 * u, 3 * u, 12 * u, 3 * u)
+                close()
+            })
+            fillWithOutline(oval(12f, 19.6f, 2.2f))
         }
     }
 }

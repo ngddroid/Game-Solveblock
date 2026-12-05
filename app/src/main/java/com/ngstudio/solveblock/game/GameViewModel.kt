@@ -99,6 +99,11 @@ class GameViewModel(private val app: AppContainer, val mode: GameMode) : ViewMod
             intro = MechanicIntro.firstUnseen(level.mechanics, player.seenMechanics),
         )
         startedAt = System.currentTimeMillis()
+        val levelId = when (mode) {
+            is GameMode.Campaign -> mode.level
+            is GameMode.Daily -> DayClock.dailyIndex(mode.day, app.levels.dailyCount)
+        }
+        app.analytics.logLevelStart(levelId, isDaily = mode is GameMode.Daily)
     }
 
     fun attach(scene: BoardScene) {
@@ -158,6 +163,17 @@ class GameViewModel(private val app: AppContainer, val mode: GameMode) : ViewMod
                 }
             }
             app.player.addPlaySeconds((System.currentTimeMillis() - startedAt) / 1000)
+            app.analytics.logLevelComplete(
+                level = c.level.number,
+                isDaily = mode is GameMode.Daily,
+                stars = result.stars,
+                moves = result.moves,
+                par = result.par,
+                hintsUsed = hintsThisLevel,
+                firstClear = result.firstClear,
+            )
+            app.analytics.logEarnCoins(result.total, if (mode is GameMode.Daily) "daily_win" else "level_win")
+            app.analytics.logEarnGems(result.gems, if (mode is GameMode.Daily) "daily_win" else "level_win")
             _ui.update { it.copy(rolling = false, win = result) }
             if (com.ngstudio.solveblock.BuildConfig.DEBUG) {
                 android.util.Log.w("SBQA", "win level=${c.level.number} stars=${result.stars} moves=${result.moves} par=${result.par} coins=${result.total}")
@@ -203,7 +219,11 @@ class GameViewModel(private val app: AppContainer, val mode: GameMode) : ViewMod
                     // Debug: any locked thing can be unlocked with the (fake) rewarded ad.
                     _ui.update { it.copy(hintBusy = false) }
                     app.ads.showRewarded("free_hint") { ok ->
-                        if (ok) { hintsThisLevel++; s.showHint(move) }
+                        if (ok) {
+                            hintsThisLevel++
+                            app.analytics.logHintUsed(_ui.value.levelNumber, _ui.value.daily, viaAd = true)
+                            s.showHint(move)
+                        }
                     }
                     return@launch
                 }
@@ -211,6 +231,7 @@ class GameViewModel(private val app: AppContainer, val mode: GameMode) : ViewMod
                 return@launch
             }
             hintsThisLevel++
+            app.analytics.logHintUsed(_ui.value.levelNumber, _ui.value.daily, viaAd = false)
             s.showHint(move)
             _ui.update { it.copy(hintBusy = false) }
         }
@@ -238,6 +259,7 @@ class GameViewModel(private val app: AppContainer, val mode: GameMode) : ViewMod
             if (!ok) return@showRewarded
             viewModelScope.launch {
                 app.player.addCoins(win.total)
+                app.analytics.logEarnCoins(win.total, "double_reward_ad")
                 _ui.update { it.copy(win = win.copy(doubled = true)) }
             }
         }
